@@ -31,7 +31,19 @@ const MAX_EMAIL_PER_15M = 4;
 const OTP_CHALLENGE_TTL_SECONDS = 5 * 60;
 const OTP_CHALLENGE_TTL_MS = OTP_CHALLENGE_TTL_SECONDS * 1000;
 const OTP_MAX_ATTEMPTS = 5;
+const ADMIN_TX_TTL_SECONDS = 10 * 60;
+const ADMIN_TX_TTL_MS = ADMIN_TX_TTL_SECONDS * 1000;
+const ADMIN_TX_APPROVED_TTL_SECONDS = 2 * 60;
 const MAX_TRACKED_KEYS = 10_000;
+
+export interface AdminLoginTxRecord {
+  txId: string;
+  emailNormalized: string;
+  pollSecretHash: string;
+  status: "pending" | "approved";
+  encryptedSession: string | null;
+  expiresAt: number;
+}
 
 export interface OtpChallengeRecord {
   id: string;
@@ -102,6 +114,8 @@ export function createAuthSecurityStore(options: SecurityStoreOptions = {}) {
   const emailSendEvents = new Map<string, number[]>();
   const ipEvents = new Map<string, number[]>();
   const otpChallenges = new Map<string, OtpChallengeRecord>();
+  const adminLoginTxs = new Map<string, AdminLoginTxRecord>();
+  const latestAdminTxByEmail = new Map<string, string>();
 
   const checkIpLimitMemory = (
     ipHash: string,
@@ -601,6 +615,263 @@ export function createAuthSecurityStore(options: SecurityStoreOptions = {}) {
     }
   };
 
+  const hashEmailKey = (email: string) =>
+    crypto
+      .createHash("sha256")
+      .update(email.trim().toLowerCase(), "utf8")
+      .digest("hex")
+      .slice(0, 32);
+
+  const hashesEqual = (aHex: string, bHex: string) => {
+    const a = Buffer.from(aHex, "hex");
+    const b = Buffer.from(bHex, "hex");
+    return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+  };
+
+  const createAdminLoginTx = async (
+    email: string,
+    pollSecretHash: string,
+    now = Date.now()
+  ): Promise<AdminLoginTxRecord> => {
+    const txId = crypto.randomUUID();
+    const emailNormalized = email.trim().toLowerCase();
+    const emailKey = hashEmailKey(emailNormalized);
+    const record: AdminLoginTxRecord = {
+      txId,
+      emailNormalized,
+      pollSecretHash,
+      status: "pending",
+      encryptedSession: null,
+      expiresAt: now + ADMIN_TX_TTL_MS,
+    };
+
+    enforceMapCapacity(adminLoginTxs);
+    adminLoginTxs.set(txId, record);
+    enforceMapCapacity(latestAdminTxByEmail);
+    latestAdminTxByEmail.set(emailKey, txId);
+
+    if (redisEnabled && env) {
+      try {
+        await runUpstashPipeline(
+          env,
+          [
+            [
+              "SET",
+              `kv:admintx:${txId}`,
+              JSON.stringify(record),
+              "EX",
+              ADMIN_TX_TTL_SECONDS,
+            ],
+            [
+              "SET",
+              `kv:admintx:email:${emailKey}`,
+              txId,
+              "EX",
+              ADMIN_TX_TTL_SECONDS,
+            ],
+          ],
+          fetchFn
+        );
+      } catch {
+        // Fall back to in-memory map on Redis outage
+      }
+    }
+
+    return record;
+  };
+
+  const readAdminLoginTx = async (
+    txId: string,
+    now = Date.now()
+  ): Promise<AdminLoginTxRecord | null> => {
+    if (redisEnabled && env) {
+      try {
+        const res = await runUpstashPipeline(
+          env,
+          [["GET", `kv:admintx:${txId}`]],
+          fetchFn
+        );
+        const raw = res[0]?.result;
+        if (typeof raw === "string") {
+          const parsed = JSON.parse(raw) as AdminLoginTxRecord;
+          if (parsed.expiresAt > now) return parsed;
+          return null;
+        }
+      } catch {
+        // Fall back to memory
+      }
+    }
+
+    const mem = adminLoginTxs.get(txId);
+    if (!mem || mem.expiresAt <= now) {
+      if (mem) adminLoginTxs.delete(txId);
+      return null;
+    }
+    return mem;
+  };
+
+  const deleteAdminLoginTx = async (txId: string, emailNormalized?: string) => {
+    adminLoginTxs.delete(txId);
+    const emailKey = emailNormalized ? hashEmailKey(emailNormalized) : null;
+    if (emailKey && latestAdminTxByEmail.get(emailKey) === txId) {
+      latestAdminTxByEmail.delete(emailKey);
+    }
+
+    if (redisEnabled && env) {
+      try {
+        const cmds: (string | number)[][] = [["DEL", `kv:admintx:${txId}`]];
+        if (emailKey) {
+          cmds.push(["DEL", `kv:admintx:email:${emailKey}`]);
+        }
+        await runUpstashPipeline(env, cmds, fetchFn);
+      } catch {
+        // Ignore Redis cleanup failure
+      }
+    }
+  };
+
+  const findPendingAdminLoginTx = async (
+    txId: string | undefined,
+    email: string,
+    now = Date.now()
+  ): Promise<AdminLoginTxRecord | null> => {
+    const emailNormalized = email.trim().toLowerCase();
+    const emailKey = hashEmailKey(emailNormalized);
+
+    if (txId) {
+      const byId = await readAdminLoginTx(txId, now);
+      if (
+        byId &&
+        byId.status === "pending" &&
+        byId.emailNormalized === emailNormalized
+      ) {
+        return byId;
+      }
+    }
+
+    let fallbackTxId: string | null = null;
+    if (redisEnabled && env) {
+      try {
+        const res = await runUpstashPipeline(
+          env,
+          [["GET", `kv:admintx:email:${emailKey}`]],
+          fetchFn
+        );
+        if (typeof res[0]?.result === "string") {
+          fallbackTxId = res[0].result;
+        }
+      } catch {
+        // Fall back to memory
+      }
+    }
+    if (!fallbackTxId) {
+      fallbackTxId = latestAdminTxByEmail.get(emailKey) ?? null;
+    }
+    if (!fallbackTxId) return null;
+
+    const byEmail = await readAdminLoginTx(fallbackTxId, now);
+    if (
+      byEmail &&
+      byEmail.status === "pending" &&
+      byEmail.emailNormalized === emailNormalized
+    ) {
+      return byEmail;
+    }
+    return null;
+  };
+
+  const approveAdminLoginTx = async (params: {
+    txId?: string;
+    email: string;
+    encryptedSession: string;
+    now?: number;
+  }): Promise<boolean> => {
+    const now = params.now ?? Date.now();
+    const record = await findPendingAdminLoginTx(params.txId, params.email, now);
+    if (!record) return false;
+
+    const updated: AdminLoginTxRecord = {
+      ...record,
+      status: "approved",
+      encryptedSession: params.encryptedSession,
+      expiresAt: now + ADMIN_TX_APPROVED_TTL_SECONDS * 1000,
+    };
+
+    adminLoginTxs.set(updated.txId, updated);
+    if (redisEnabled && env) {
+      try {
+        await runUpstashPipeline(
+          env,
+          [
+            [
+              "SET",
+              `kv:admintx:${updated.txId}`,
+              JSON.stringify(updated),
+              "EX",
+              ADMIN_TX_APPROVED_TTL_SECONDS,
+            ],
+          ],
+          fetchFn
+        );
+      } catch {
+        // Memory store still holds approved session
+      }
+    }
+    return true;
+  };
+
+  const pollOrConsumeAdminLoginTx = async (
+    txId: string,
+    pollSecretHash: string,
+    now = Date.now()
+  ): Promise<
+    | { status: "pending" }
+    | { status: "approved"; encryptedSession: string }
+    | { status: "missing" }
+  > => {
+    const record = await readAdminLoginTx(txId, now);
+    if (!record || !hashesEqual(record.pollSecretHash, pollSecretHash)) {
+      return { status: "missing" };
+    }
+
+    if (record.status === "pending" || !record.encryptedSession) {
+      return { status: "pending" };
+    }
+
+    // Consume atomically in Redis so the approved session cannot be claimed twice
+    let encryptedSession = record.encryptedSession;
+    if (redisEnabled && env) {
+      try {
+        const res = await runUpstashPipeline(
+          env,
+          [
+            ["GETDEL", `kv:admintx:${txId}`],
+            ["DEL", `kv:admintx:email:${hashEmailKey(record.emailNormalized)}`],
+          ],
+          fetchFn
+        );
+        const raw = res[0]?.result;
+        if (typeof raw === "string") {
+          const parsed = JSON.parse(raw) as AdminLoginTxRecord;
+          encryptedSession = parsed.encryptedSession ?? encryptedSession;
+        } else if (raw === null) {
+          // Already consumed by another parallel poll request
+          return { status: "missing" };
+        }
+      } catch {
+        // Fall back to memory consume
+      }
+    }
+
+    adminLoginTxs.delete(txId);
+    const emailKey = hashEmailKey(record.emailNormalized);
+    if (latestAdminTxByEmail.get(emailKey) === txId) {
+      latestAdminTxByEmail.delete(emailKey);
+    }
+
+    return { status: "approved", encryptedSession };
+  };
+
   return {
     isRedisActive: redisEnabled,
     checkIpLimit,
@@ -609,6 +880,11 @@ export function createAuthSecurityStore(options: SecurityStoreOptions = {}) {
     createOtpChallenge,
     consumeOrFailOtpChallenge,
     markChallengeConsumed,
+    createAdminLoginTx,
+    findPendingAdminLoginTx,
+    approveAdminLoginTx,
+    deleteAdminLoginTx,
+    pollOrConsumeAdminLoginTx,
     OTP_COOLDOWN_SECONDS: PHONE_COOLDOWN_SECONDS,
     OTP_TTL_SECONDS: OTP_CHALLENGE_TTL_SECONDS,
     OTP_MAX_ATTEMPTS,

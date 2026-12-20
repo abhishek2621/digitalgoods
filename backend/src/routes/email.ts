@@ -5,11 +5,21 @@
  *          Prevents link-prefetching bots from silently consuming magic links.
  * ============================================================================
  */
+import crypto from "node:crypto";
 import { Hono } from "hono";
 import { z } from "zod";
 import { isSupabaseConfigured, type BackendEnv } from "../config/env.js";
 import { recordAuthAudit } from "../lib/audit.js";
-import { clearAuthSessionCookies, setAuthSessionCookies } from "../lib/cookies.js";
+import {
+  clearAdminLoginTxCookie,
+  clearAuthSessionCookies,
+  decryptSensitiveJson,
+  encryptSensitiveJson,
+  readAdminLoginTxCookie,
+  setAdminLoginTxCookie,
+  setAuthSessionCookies,
+  sha256HexString,
+} from "../lib/cookies.js";
 import type { AuthSecurityStore } from "../lib/rateLimit.js";
 import {
   createSupabaseAnonClient,
@@ -42,10 +52,25 @@ const VerifyMagicLinkSchema = z
     accessToken: z.string().min(20).optional(),
     refreshToken: z.string().min(10).optional(),
     portal: z.enum(["store", "admin"]).optional(),
+    txId: z.string().uuid().optional(),
   })
   .refine((v) => Boolean(v.tokenHash || (v.accessToken && v.refreshToken)), {
     message: "Missing verification token.",
   });
+
+interface EncryptedAdminSessionPayload {
+  accessToken: string;
+  refreshToken: string;
+  user: {
+    id: string;
+    role: "buyer" | "admin";
+    fullName: string;
+    email: string | null;
+    phone: string | null;
+    avatarUrl: string | null;
+    providers: string[];
+  };
+}
 
 export function createEmailAuthRoutes(
   env: BackendEnv,
@@ -171,6 +196,27 @@ export function createEmailAuthRoutes(
       success: true,
     });
 
+    if (isAdminPortal) {
+      const pollSecret = crypto.randomBytes(32).toString("base64url");
+      const pollSecretHash = sha256HexString(pollSecret);
+      const tx = await store.createAdminLoginTx(
+        parsed.data.email,
+        pollSecretHash
+      );
+      setAdminLoginTxCookie(c, env, {
+        txId: tx.txId,
+        pollSecret,
+        email: parsed.data.email.trim().toLowerCase(),
+        exp: tx.expiresAt,
+      });
+
+      return c.json({
+        sent: true,
+        awaitingDeviceApproval: true,
+        cooldownSeconds: store.OTP_COOLDOWN_SECONDS,
+      });
+    }
+
     return c.json({
       sent: true,
       cooldownSeconds: store.OTP_COOLDOWN_SECONDS,
@@ -269,6 +315,74 @@ export function createEmailAuthRoutes(
       return c.json({ error: "Admin role required." }, 403);
     }
 
+    const userPayload = {
+      id: verifiedUser.id,
+      role: (profile?.role === "admin" ? "admin" : "buyer") as "buyer" | "admin",
+      fullName: profile?.full_name || "",
+      email: verifiedUser.email ?? null,
+      phone: verifiedUser.phone ?? null,
+      avatarUrl: profile?.avatar_url ?? null,
+      providers: ["email"],
+    };
+
+    // Cross-device admin approval: when laptop requested the link and phone verifies it,
+    // pass the encrypted session to the waiting laptop WITHOUT logging the phone in.
+    if (isAdminPortal && verifiedUser.email) {
+      const callerTxCookie = readAdminLoginTxCookie(c, env);
+      const pendingTx = await store.findPendingAdminLoginTx(
+        parsed.data.txId,
+        verifiedUser.email
+      );
+
+      if (pendingTx) {
+        const isSameDevice =
+          callerTxCookie !== null &&
+          callerTxCookie.txId === pendingTx.txId &&
+          callerTxCookie.email === pendingTx.emailNormalized;
+
+        if (!isSameDevice) {
+          const encryptedSession =
+            encryptSensitiveJson<EncryptedAdminSessionPayload>(
+              {
+                accessToken: sessionAccessToken,
+                refreshToken: sessionRefreshToken,
+                user: userPayload,
+              },
+              env.AUTH_COOKIE_SECRET
+            );
+
+          const approved = await store.approveAdminLoginTx({
+            txId: pendingTx.txId,
+            email: verifiedUser.email,
+            encryptedSession,
+          });
+
+          if (approved) {
+            clearAuthSessionCookies(c, env);
+            await recordAuthAudit(env, {
+              eventType: "admin_cross_device_approved",
+              userId: verifiedUser.id,
+              targetMasked: maskTarget("email", verifiedUser.email),
+              ipHash,
+              success: true,
+            });
+            return c.json({
+              approvedOnDevice: true,
+              sameDevice: false,
+              message:
+                "Admin login approved. Return to your laptop — you can close this tab.",
+            });
+          }
+        } else {
+          await store.deleteAdminLoginTx(
+            pendingTx.txId,
+            pendingTx.emailNormalized
+          );
+          clearAdminLoginTxCookie(c, env);
+        }
+      }
+    }
+
     setAuthSessionCookies(c, env, sessionAccessToken, sessionRefreshToken);
 
     await recordAuthAudit(env, {
@@ -282,15 +396,57 @@ export function createEmailAuthRoutes(
     });
 
     return c.json({
-      user: {
-        id: verifiedUser.id,
-        role: profile?.role === "admin" ? "admin" : "buyer",
-        fullName: profile?.full_name || "",
-        email: verifiedUser.email ?? null,
-        phone: verifiedUser.phone ?? null,
-        avatarUrl: profile?.avatar_url ?? null,
-        providers: ["email"],
-      },
+      sameDevice: true,
+      user: userPayload,
+    });
+  });
+
+  // Polled by the waiting laptop browser to claim its approved cross-device admin session
+  router.get("/poll", async (c) => {
+    const ipHash = getHashedClientIp(c, env);
+    const txCookie = readAdminLoginTxCookie(c, env);
+    if (!txCookie) {
+      return c.json({ status: "expired" });
+    }
+
+    const result = await store.pollOrConsumeAdminLoginTx(
+      txCookie.txId,
+      sha256HexString(txCookie.pollSecret)
+    );
+
+    if (result.status === "pending") {
+      return c.json({ status: "pending" });
+    }
+
+    clearAdminLoginTxCookie(c, env);
+
+    if (result.status === "missing") {
+      return c.json({ status: "expired" });
+    }
+
+    const session = decryptSensitiveJson<EncryptedAdminSessionPayload>(
+      result.encryptedSession,
+      env.AUTH_COOKIE_SECRET
+    );
+    if (!session || session.user.role !== "admin") {
+      return c.json({ status: "expired" });
+    }
+
+    setAuthSessionCookies(c, env, session.accessToken, session.refreshToken);
+
+    await recordAuthAudit(env, {
+      eventType: "admin_cross_device_claimed",
+      userId: session.user.id,
+      targetMasked: session.user.email
+        ? maskTarget("email", session.user.email)
+        : null,
+      ipHash,
+      success: true,
+    });
+
+    return c.json({
+      status: "approved",
+      user: session.user,
     });
   });
 

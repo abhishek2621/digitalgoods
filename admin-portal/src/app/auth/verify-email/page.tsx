@@ -25,6 +25,7 @@ function VerifyAdminEmailContent() {
   );
 
   const tokenHash = searchParams.get("token_hash") ?? "";
+  const txId = searchParams.get("tx") ?? undefined;
   const accessToken = hashParams.get("access_token") ?? "";
   const refreshToken = hashParams.get("refresh_token") ?? "";
   const hasValidToken = Boolean(tokenHash || (accessToken && refreshToken));
@@ -33,9 +34,9 @@ function VerifyAdminEmailContent() {
   const linkType: "magiclink" | "email" | "signup" =
     rawType === "email" || rawType === "signup" ? rawType : "magiclink";
 
-  const [status, setStatus] = useState<"verifying" | "success" | "error">(
-    hasValidToken ? "verifying" : "error"
-  );
+  const [status, setStatus] = useState<
+    "verifying" | "approved" | "success" | "error"
+  >(hasValidToken ? "verifying" : "error");
   const [errorMessage, setErrorMessage] = useState<string>(
     hasValidToken
       ? ""
@@ -48,14 +49,22 @@ function VerifyAdminEmailContent() {
     let active = true;
     verifyAdminEmailMagicLink(
       tokenHash
-        ? { tokenHash, type: linkType }
-        : { accessToken, refreshToken, type: linkType }
+        ? { tokenHash, type: linkType, txId }
+        : { accessToken, refreshToken, type: linkType, txId }
     )
       .then((res) => {
         if (!active) return;
-        setUser(res.user);
-        setStatus("success");
-        router.replace("/");
+        if (res.approvedOnDevice) {
+          setStatus("approved");
+          return;
+        }
+        if (res.user) {
+          setUser(res.user);
+          setStatus("success");
+          router.replace("/");
+          return;
+        }
+        setStatus("approved");
       })
       .catch((err: unknown) => {
         if (!active) return;
@@ -70,7 +79,7 @@ function VerifyAdminEmailContent() {
     return () => {
       active = false;
     };
-  }, [hasValidToken, tokenHash, accessToken, refreshToken, linkType, router, setUser]);
+  }, [hasValidToken, tokenHash, accessToken, refreshToken, linkType, txId, router, setUser]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-canvas text-text-primary p-6">
@@ -81,6 +90,7 @@ function VerifyAdminEmailContent() {
           </p>
           <h1 className="text-xl font-semibold tracking-tight">
             {status === "verifying" && "Verifying admin magic link..."}
+            {status === "approved" && "Login approved"}
             {status === "success" && "Admin session verified"}
             {status === "error" && "Verification failed"}
           </h1>
@@ -88,8 +98,20 @@ function VerifyAdminEmailContent() {
 
         {status === "verifying" && (
           <p className="text-xs text-text-secondary">
-            Checking your admin role and setting a secure HTTP-only session cookie.
+            Checking your admin role and confirming your sign-in request.
           </p>
+        )}
+
+        {status === "approved" && (
+          <div className="space-y-3">
+            <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-xs text-emerald-800 dark:text-emerald-200 leading-relaxed">
+              Your admin sign-in has been confirmed on this device. The Admin Portal
+              is now opening automatically on your laptop.
+            </div>
+            <p className="text-xs text-text-muted">
+              You can safely close this tab on your phone.
+            </p>
+          </div>
         )}
 
         {status === "success" && (

@@ -273,12 +273,41 @@ export async function verifyAdminEmailMagicLink(payload: {
   tokenHash?: string;
   accessToken?: string;
   refreshToken?: string;
+  txId?: string;
   type: "magiclink" | "email" | "signup";
 }) {
-  return apiJson<{ ok?: boolean; user: AdminUser }>("/api/auth/email/verify", {
+  return apiJson<{
+    ok?: boolean;
+    user?: AdminUser;
+    approvedOnDevice?: boolean;
+    sameDevice?: boolean;
+    message?: string;
+  }>("/api/auth/email/verify", {
     method: "POST",
     body: JSON.stringify({ ...payload, portal: "admin" }),
   });
+}
+
+export async function pollAdminEmailApproval(): Promise<{
+  status: "pending" | "approved" | "expired";
+  user?: AdminUser;
+}> {
+  try {
+    const res = await fetch("/api/auth/email/poll", {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return { status: "pending" };
+    }
+    return (await res.json()) as {
+      status: "pending" | "approved" | "expired";
+      user?: AdminUser;
+    };
+  } catch {
+    return { status: "pending" };
+  }
 }
 
 export async function sendAdminPhoneOtp(countryCode: string, phone: string) {

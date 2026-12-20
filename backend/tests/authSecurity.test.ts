@@ -9,7 +9,13 @@
 import { describe, expect, it } from "vitest";
 import { createBackendApp } from "../src/app.js";
 import { loadBackendEnv } from "../src/config/env.js";
-import { signPayload, verifySignedPayload } from "../src/lib/cookies.js";
+import {
+  decryptSensitiveJson,
+  encryptSensitiveJson,
+  sha256HexString,
+  signPayload,
+  verifySignedPayload,
+} from "../src/lib/cookies.js";
 import { createAuthSecurityStore } from "../src/lib/rateLimit.js";
 import {
   maskTarget,
@@ -342,5 +348,60 @@ describe("HTTP CSRF Origin checks & security headers", () => {
     // Reaches token exchange failure -> 302 redirect (NOT 500 __Host- cookie throw!)
     expect(cbRes.status).toBe(302);
     expect(cbRes.headers.get("location")).toContain("error=oauth_failed");
+  });
+
+  it("encrypts cross-device admin login sessions and enforces single-use secret polling", async () => {
+    const secret = TEST_ENV.AUTH_COOKIE_SECRET;
+    const payload = { accessToken: "acc-123", refreshToken: "ref-456" };
+    const encrypted = encryptSensitiveJson(payload, secret);
+    expect(decryptSensitiveJson<typeof payload>(encrypted, secret)).toEqual(
+      payload
+    );
+    expect(
+      decryptSensitiveJson<typeof payload>(encrypted, `${secret}-wrong`)
+    ).toBeNull();
+    expect(
+      decryptSensitiveJson<typeof payload>(`${encrypted}x`, secret)
+    ).toBeNull();
+
+    const store = createAuthSecurityStore({ env: TEST_ENV });
+    const pollHash = sha256HexString("laptop-only-secret-token");
+    const wrongHash = sha256HexString("attacker-guessed-token");
+    const tx = await store.createAdminLoginTx("Admin@DigitalGoods.space", pollHash);
+
+    expect(
+      (await store.pollOrConsumeAdminLoginTx(tx.txId, pollHash)).status
+    ).toBe("pending");
+    expect(
+      (await store.pollOrConsumeAdminLoginTx(tx.txId, wrongHash)).status
+    ).toBe("missing");
+
+    // Approve by email without requiring query param `txId`
+    const approved = await store.approveAdminLoginTx({
+      email: "admin@digitalgoods.space",
+      encryptedSession: encrypted,
+    });
+    expect(approved).toBe(true);
+
+    const firstClaim = await store.pollOrConsumeAdminLoginTx(tx.txId, pollHash);
+    expect(firstClaim.status).toBe("approved");
+    if (firstClaim.status === "approved") {
+      expect(
+        decryptSensitiveJson<typeof payload>(
+          firstClaim.encryptedSession,
+          secret
+        )
+      ).toEqual(payload);
+    }
+
+    // Second poll must fail (single-use atomic consume)
+    expect(
+      (await store.pollOrConsumeAdminLoginTx(tx.txId, pollHash)).status
+    ).toBe("missing");
+
+    const { app } = createBackendApp(TEST_ENV);
+    const pollNoCookie = await app.request("/auth/email/poll");
+    expect(pollNoCookie.status).toBe(200);
+    expect(await pollNoCookie.json()).toEqual({ status: "expired" });
   });
 });

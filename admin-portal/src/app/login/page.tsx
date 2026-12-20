@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -21,6 +21,7 @@ import {
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import {
   loginTemporaryDevAdmin,
+  pollAdminEmailApproval,
   sendAdminEmailMagicLink,
   sendAdminPhoneOtp,
   verifyAdminPhoneOtp,
@@ -45,8 +46,40 @@ export default function AdminLoginPage() {
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [otp, setOtp] = useState("");
   const [emailSent, setEmailSent] = useState(false);
+  const [pollExpired, setPollExpired] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!emailSent || pollExpired || user) return;
+
+    let active = true;
+    let inFlight = false;
+
+    const timer = window.setInterval(async () => {
+      if (!active || inFlight) return;
+      inFlight = true;
+      try {
+        const res = await pollAdminEmailApproval();
+        if (!active) return;
+        if (res.status === "approved" && res.user) {
+          window.clearInterval(timer);
+          setUser(res.user);
+          router.replace("/");
+        } else if (res.status === "expired") {
+          window.clearInterval(timer);
+          setPollExpired(true);
+        }
+      } finally {
+        inFlight = false;
+      }
+    }, 2500);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [emailSent, pollExpired, user, router, setUser]);
 
   const handleTempDevLogin = async () => {
     setError(null);
@@ -73,6 +106,7 @@ export default function AdminLoginPage() {
     setLoading(true);
     try {
       await sendAdminEmailMagicLink(email.trim());
+      setPollExpired(false);
       setEmailSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to send magic link.");
@@ -194,18 +228,42 @@ export default function AdminLoginPage() {
           </div>
         ) : emailSent ? (
           <div className="rounded-2xl border border-[var(--accent-verified)]/30 bg-[var(--accent-verified)]/10 p-5 text-center space-y-3">
-            <CheckCircle2 className="mx-auto h-6 w-6 text-[var(--accent-verified)]" />
-            <p className="text-sm font-semibold">Check your inbox</p>
-            <p className="text-xs text-text-secondary">
-              Verification link sent to <span className="font-mono">{email}</span>.
-            </p>
-            <button
-              type="button"
-              onClick={() => setEmailSent(false)}
-              className="text-xs underline text-text-muted hover:text-text-primary cursor-pointer"
-            >
-              Use another method
-            </button>
+            {pollExpired ? (
+              <>
+                <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+                  Approval session expired
+                </p>
+                <p className="text-xs text-text-secondary">
+                  Please send a fresh login link to sign in on this laptop.
+                </p>
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="mx-auto h-6 w-6 text-[var(--accent-verified)]" />
+                <p className="text-sm font-semibold">Approve from your phone</p>
+                <p className="text-xs text-text-secondary leading-relaxed">
+                  Verification link sent to <span className="font-mono">{email}</span>.
+                  Open the link on your phone to confirm — this laptop will open the
+                  Admin Portal automatically.
+                </p>
+                <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-canvas px-3 py-1 text-[11px] font-mono text-text-muted">
+                  <Loader2 className="h-3 w-3 animate-spin text-[var(--accent-verified)]" />
+                  <span>Waiting for confirmation...</span>
+                </div>
+              </>
+            )}
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setEmailSent(false);
+                  setPollExpired(false);
+                }}
+                className="text-xs underline text-text-muted hover:text-text-primary cursor-pointer"
+              >
+                {pollExpired ? "Send a new link" : "Use another method"}
+              </button>
+            </div>
           </div>
         ) : (
           <div className="space-y-4">
