@@ -37,20 +37,42 @@ export interface DbCatalogRow {
 }
 
 export function mapDbRowToProduct(row: DbCatalogRow) {
+  const rawCreator = (row.creator ?? {}) as Record<string, unknown>;
+  const rawStats = (row.stats ?? {}) as Record<string, unknown>;
+  const rawSpecs = (row.specs ?? {}) as Record<string, unknown>;
+  const rawMedia = (row.preview_media ?? {}) as Record<string, unknown>;
+  const rawGuide = (row.editorial_guide ?? {}) as Record<string, unknown>;
+
+  const thumbnailUrl =
+    typeof rawMedia.thumbnailUrl === "string" && rawMedia.thumbnailUrl.trim()
+      ? rawMedia.thumbnailUrl
+      : "/images/products/default.svg";
+  const galleryUrls =
+    Array.isArray(rawMedia.galleryUrls) && rawMedia.galleryUrls.length > 0
+      ? rawMedia.galleryUrls.map(String)
+      : [thumbnailUrl];
+
   return {
     id: row.id,
     slug: row.slug,
     title: row.title,
-    tagline: row.tagline,
+    tagline: row.tagline || "",
     category: row.category ?? "digital-avatars",
-    badge: row.badge,
+    badge: row.badge || "",
     isFeatured: Boolean(row.is_featured),
     isBestseller: Boolean(row.is_bestseller),
     isFree: Boolean(row.is_free),
-    creator: row.creator ?? {
-      name: "DigitalGoods Studio",
-      avatarUrl: "/images/creators/aria.svg",
-      verified: true,
+    creator: {
+      name:
+        typeof rawCreator.name === "string" && rawCreator.name.trim()
+          ? rawCreator.name
+          : "DigitalGoods Studio",
+      avatarUrl:
+        typeof rawCreator.avatarUrl === "string" && rawCreator.avatarUrl.trim()
+          ? rawCreator.avatarUrl
+          : "/images/creators/aria.svg",
+      verified:
+        typeof rawCreator.verified === "boolean" ? rawCreator.verified : true,
     },
     pricing: {
       usd: Number(row.price_usd),
@@ -63,13 +85,65 @@ export function mapDbRowToProduct(row: DbCatalogRow) {
         ? { compareAtInr: Number(row.compare_at_inr) }
         : {}),
     },
-    specs: row.specs ?? {},
-    stats: row.stats ?? { buyersCount: 0, rating: 4.9, reviewsCount: 0 },
+    specs: {
+      fileFormats: Array.isArray(rawSpecs.fileFormats)
+        ? rawSpecs.fileFormats.map(String)
+        : ["ZIP Archive"],
+      compatibility:
+        typeof rawSpecs.compatibility === "string" &&
+        rawSpecs.compatibility.trim()
+          ? rawSpecs.compatibility
+          : "Universal Digital Release",
+      licenseSummary:
+        typeof rawSpecs.licenseSummary === "string" &&
+        rawSpecs.licenseSummary.trim()
+          ? rawSpecs.licenseSummary
+          : "Personal + Commercial Tiers",
+      fileCountAndSize:
+        typeof rawSpecs.fileCountAndSize === "string" &&
+        rawSpecs.fileCountAndSize.trim()
+          ? rawSpecs.fileCountAndSize
+          : row.file_count_and_size || "Verified Release Archive",
+      updatedAt:
+        typeof rawSpecs.updatedAt === "string" && rawSpecs.updatedAt.trim()
+          ? rawSpecs.updatedAt
+          : "2026",
+      deliveryMethod:
+        typeof rawSpecs.deliveryMethod === "string" &&
+        rawSpecs.deliveryMethod.trim()
+          ? rawSpecs.deliveryMethod
+          : "Instant Signed Zip + License Key",
+    },
+    stats: {
+      buyersCount:
+        typeof rawStats.buyersCount === "number" ? rawStats.buyersCount : 0,
+      rating: typeof rawStats.rating === "number" ? rawStats.rating : 4.9,
+      reviewsCount:
+        typeof rawStats.reviewsCount === "number" ? rawStats.reviewsCount : 0,
+    },
     summary30Sec: Array.isArray(row.summary_30_sec) ? row.summary_30_sec : [],
     whatsIncluded: Array.isArray(row.whats_included) ? row.whats_included : [],
     fileTree: Array.isArray(row.file_tree) ? row.file_tree : [],
-    editorialGuide: row.editorial_guide ?? {},
-    previewMedia: row.preview_media ?? { thumbnailUrl: "", galleryUrls: [] },
+    editorialGuide: {
+      readTimeMinutes:
+        typeof rawGuide.readTimeMinutes === "number"
+          ? rawGuide.readTimeMinutes
+          : 3,
+      overview:
+        typeof rawGuide.overview === "string"
+          ? rawGuide.overview
+          : row.tagline || "",
+      whoItsFor: Array.isArray(rawGuide.whoItsFor) ? rawGuide.whoItsFor : [],
+      useCases: Array.isArray(rawGuide.useCases) ? rawGuide.useCases : [],
+      quickStartSteps: Array.isArray(rawGuide.quickStartSteps)
+        ? rawGuide.quickStartSteps
+        : [],
+      proTips: Array.isArray(rawGuide.proTips) ? rawGuide.proTips : [],
+    },
+    previewMedia: {
+      thumbnailUrl,
+      galleryUrls,
+    },
     sections: Array.isArray(row.sections) ? row.sections : [],
   };
 }

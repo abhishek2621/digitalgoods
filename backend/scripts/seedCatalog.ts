@@ -48,6 +48,7 @@ async function runSeed() {
     file_tree: p.fileTree,
     editorial_guide: p.editorialGuide,
     sections: p.sections,
+    bundle_meta: {},
     is_active: true,
     sort_order: idx + 1,
     updated_at: new Date().toISOString(),
@@ -83,12 +84,20 @@ async function runSeed() {
     updated_at: new Date().toISOString(),
   }));
 
-  const { error } = await admin
+  const { error: prodErr } = await admin
     .from("catalog_items")
-    .upsert([...productRows, ...bundleRows], { onConflict: "id" });
+    .upsert(productRows, { onConflict: "id" });
 
-  if (error) {
-    throw new Error(`Catalog seed failed: ${error.message}`);
+  if (prodErr) {
+    throw new Error(`Product catalog seed failed: ${prodErr.message}`);
+  }
+
+  const { error: bundleErr } = await admin
+    .from("catalog_items")
+    .upsert(bundleRows, { onConflict: "id" });
+
+  if (bundleErr) {
+    throw new Error(`Bundle catalog seed failed: ${bundleErr.message}`);
   }
 
   console.log(

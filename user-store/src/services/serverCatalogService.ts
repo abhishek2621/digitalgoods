@@ -14,7 +14,9 @@ import { MOCK_BUNDLES } from "@/data/mockBundles";
 import { MOCK_PRODUCTS } from "@/data/mockProducts";
 import type { Bundle, Product } from "@/types/store";
 
-const BACKEND_ORIGIN = process.env.BACKEND_URL || "http://127.0.0.1:4000";
+const BACKEND_ORIGIN = (
+  process.env.BACKEND_URL || "http://127.0.0.1:4000"
+).replace(/\/+$/, "");
 
 async function fetchBackendJson<T>(path: string): Promise<T | null> {
   try {
