@@ -1,0 +1,108 @@
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useAdminAuth } from "@/context/AdminAuthContext";
+import { verifyAdminEmailMagicLink } from "@/services/adminService";
+
+function VerifyAdminEmailContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { setUser } = useAdminAuth();
+
+  const tokenHash = searchParams.get("token_hash") ?? "";
+  const rawType = searchParams.get("type") ?? "magiclink";
+  const linkType: "magiclink" | "email" | "signup" =
+    rawType === "email" || rawType === "signup" ? rawType : "magiclink";
+
+  const [status, setStatus] = useState<"verifying" | "success" | "error">(
+    tokenHash ? "verifying" : "error"
+  );
+  const [errorMessage, setErrorMessage] = useState<string>(
+    tokenHash ? "" : "Invalid or incomplete magic link. Please request a fresh admin login link."
+  );
+
+  useEffect(() => {
+    if (!tokenHash) return;
+
+    let active = true;
+    verifyAdminEmailMagicLink({ tokenHash, type: linkType })
+      .then((res) => {
+        if (!active) return;
+        setUser(res.user);
+        setStatus("success");
+        router.replace("/");
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setStatus("error");
+        setErrorMessage(
+          err instanceof Error
+            ? err.message
+            : "Magic link verification failed. Please request a fresh admin login link."
+        );
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [tokenHash, linkType, router, setUser]);
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-canvas text-text-primary p-6">
+      <div className="admin-card w-full max-w-md rounded-2xl p-8 space-y-5">
+        <div className="space-y-1">
+          <p className="text-xs uppercase tracking-[0.2em] text-accent-warm font-mono font-medium">
+            DigitalGoods Admin
+          </p>
+          <h1 className="text-xl font-semibold tracking-tight">
+            {status === "verifying" && "Verifying admin magic link..."}
+            {status === "success" && "Admin session verified"}
+            {status === "error" && "Verification failed"}
+          </h1>
+        </div>
+
+        {status === "verifying" && (
+          <p className="text-xs text-text-secondary">
+            Checking your admin role and setting a secure HTTP-only session cookie.
+          </p>
+        )}
+
+        {status === "success" && (
+          <p className="text-xs text-accent-warm font-medium">
+            Signed in as administrator. Redirecting to home dashboard...
+          </p>
+        )}
+
+        {status === "error" && (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-rose-500/35 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
+              {errorMessage}
+            </div>
+            <Link
+              href="/login"
+              className="polaris-btn-primary inline-flex w-full h-10 items-center justify-center rounded-lg px-4 text-xs font-semibold"
+            >
+              Back to Admin Login
+            </Link>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function VerifyAdminEmailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-canvas text-text-muted text-xs font-mono">
+          Loading verification...
+        </div>
+      }
+    >
+      <VerifyAdminEmailContent />
+    </Suspense>
+  );
+}

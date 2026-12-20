@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js build outputs
+.next/
+out/
+build/
+dist/
+
+# Environment files (keep only .env.example templates)
+.env
+.env.*
+!.env.example
+
+# OS & logs
+.DS_Store
+*.tsbuildinfo
+npm-debug.log*
+
+# Local agent/IDE state
+.kilo/

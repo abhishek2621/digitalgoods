@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 380" fill="none">
+  <defs>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="620" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F4D4A"/>
+      <stop offset="100%" stop-color="#1C1B1A"/>
+    </linearGradient>
+  </defs>
+  <rect width="620" height="380" fill="url(#backdrop)"/>
+  <path d="M0 265 C180 210, 420 295, 620 235 L620 380 L0 380 Z" fill="#181817" fill-opacity="0.55"/>
+  <rect x="116" y="44" width="388" height="236" rx="18" fill="#171716" fill-opacity="0.94" stroke="#FFFFFF" stroke-opacity="0.16"/>
+  <text x="148" y="76" fill="#A8A298" font-family="monospace" font-size="12" letter-spacing="1">TEXTURES · 4K PRO</text>
+  
+        <rect x="155" y="102" width="84" height="84" rx="20" fill="#E5E7EB" fill-opacity="0.24" stroke="#E5E7EB" stroke-opacity="0.65"/>
+        <circle cx="197" cy="144" r="22" fill="#E5E7EB" fill-opacity="0.85"/>
+        <rect x="262" y="102" width="84" height="84" rx="20" fill="#F4F2ED" fill-opacity="0.08" stroke="#F4F2ED" stroke-opacity="0.16"/>
+        <polygon points="304,122 324,162 284,162" fill="#F4F2ED" fill-opacity="0.72"/>
+        <rect x="369" y="102" width="84" height="84" rx="20" fill="#F4F2ED" fill-opacity="0.06" stroke="#F4F2ED" stroke-opacity="0.14"/>
+        <rect x="391" y="124" width="40" height="40" rx="10" fill="#E5E7EB" fill-opacity="0.55"/>
+        
+  <text x="148" y="254" fill="#F4F2ED" font-family="sans-serif" font-size="14" font-weight="600">65 Film Grains + LUTs</text>
+</svg>

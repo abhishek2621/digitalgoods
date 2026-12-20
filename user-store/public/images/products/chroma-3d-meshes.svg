@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 380" fill="none">
+  <defs>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="620" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4B5D75"/>
+      <stop offset="100%" stop-color="#19202B"/>
+    </linearGradient>
+  </defs>
+  <rect width="620" height="380" fill="url(#backdrop)"/>
+  <path d="M0 265 C180 210, 420 295, 620 235 L620 380 L0 380 Z" fill="#181817" fill-opacity="0.55"/>
+  <rect x="116" y="44" width="388" height="236" rx="18" fill="#171716" fill-opacity="0.94" stroke="#FFFFFF" stroke-opacity="0.16"/>
+  <text x="148" y="76" fill="#A8A298" font-family="monospace" font-size="12" letter-spacing="1">6K MESHES · BLENDER</text>
+  
+        <rect x="155" y="100" width="92" height="92" rx="22" fill="#9BD4C2" fill-opacity="0.22" stroke="#9BD4C2" stroke-opacity="0.65"/>
+        <circle cx="201" cy="146" r="24" fill="#9BD4C2" fill-opacity="0.85"/>
+        <rect x="268" y="100" width="92" height="92" rx="22" fill="#F4F2ED" fill-opacity="0.08" stroke="#F4F2ED" stroke-opacity="0.18"/>
+        <path d="M294 166 L314 126 L334 166 Z" fill="#F4F2ED" fill-opacity="0.78"/>
+        <rect x="380" y="100" width="82" height="92" rx="22" fill="#9BD4C2" fill-opacity="0.14" stroke="#9BD4C2" stroke-opacity="0.4"/>
+        
+  <text x="148" y="254" fill="#F4F2ED" font-family="sans-serif" font-size="14" font-weight="600">50 Iridescent Backdrops</text>
+</svg>

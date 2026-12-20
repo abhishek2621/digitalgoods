@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 380" fill="none">
+  <defs>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="620" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#564E6B"/>
+      <stop offset="100%" stop-color="#1E1B26"/>
+    </linearGradient>
+  </defs>
+  <rect width="620" height="380" fill="url(#backdrop)"/>
+  <path d="M0 265 C180 210, 420 295, 620 235 L620 380 L0 380 Z" fill="#181817" fill-opacity="0.55"/>
+  <rect x="116" y="44" width="388" height="236" rx="18" fill="#171716" fill-opacity="0.94" stroke="#FFFFFF" stroke-opacity="0.16"/>
+  <text x="148" y="76" fill="#A8A298" font-family="monospace" font-size="12" letter-spacing="1">WORKFLOWS · N8N + MAKE</text>
+  
+        <rect x="150" y="94" width="320" height="128" rx="12" fill="#131413" stroke="#F4F2ED" stroke-opacity="0.14"/>
+        <rect x="172" y="122" width="76" height="44" rx="10" fill="#C9A8F5" fill-opacity="0.22" stroke="#C9A8F5" stroke-opacity="0.55"/>
+        <path d="M254 144 H284" stroke="#C9A8F5" stroke-width="2" stroke-dasharray="4 3"/>
+        <rect x="290" y="122" width="76" height="44" rx="10" fill="#22211F" stroke="#F4F2ED" stroke-opacity="0.18"/>
+        <path d="M372 144 H402" stroke="#C9A8F5" stroke-width="2" stroke-dasharray="4 3"/>
+        <circle cx="426" cy="144" r="20" fill="#C9A8F5" fill-opacity="0.82"/>
+        
+  <text x="148" y="254" fill="#F4F2ED" font-family="sans-serif" font-size="14" font-weight="600">18 JSON Blueprints · AI Ops</text>
+</svg>

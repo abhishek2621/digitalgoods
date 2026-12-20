@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 380" fill="none">
+  <defs>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="620" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3D5854"/>
+      <stop offset="100%" stop-color="#17211F"/>
+    </linearGradient>
+  </defs>
+  <rect width="620" height="380" fill="url(#backdrop)"/>
+  <path d="M0 265 C180 210, 420 295, 620 235 L620 380 L0 380 Z" fill="#181817" fill-opacity="0.55"/>
+  <rect x="116" y="44" width="388" height="236" rx="18" fill="#171716" fill-opacity="0.94" stroke="#FFFFFF" stroke-opacity="0.16"/>
+  <text x="148" y="76" fill="#A8A298" font-family="monospace" font-size="12" letter-spacing="1">AI LANDING · NEXT + FIGMA</text>
+  
+        <rect x="148" y="92" width="324" height="132" rx="12" fill="#141413" stroke="#F4F2ED" stroke-opacity="0.14"/>
+        <rect x="166" y="110" width="150" height="52" rx="8" fill="#86EFAC" fill-opacity="0.18" stroke="#86EFAC" stroke-opacity="0.45"/>
+        <rect x="328" y="110" width="126" height="52" rx="8" fill="#22211F"/>
+        <rect x="166" y="172" width="288" height="34" rx="8" fill="#22211F"/>
+        
+  <text x="148" y="254" fill="#F4F2ED" font-family="sans-serif" font-size="14" font-weight="600">24 Sections · Dark Bento UI</text>
+</svg>

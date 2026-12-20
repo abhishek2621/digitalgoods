@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 560" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1400" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B4248"/>
+      <stop offset="45%" stop-color="#7E776B"/>
+      <stop offset="78%" stop-color="#C89F7B"/>
+      <stop offset="100%" stop-color="#4A544A"/>
+    </linearGradient>
+    <linearGradient id="hill1" x1="0" y1="240" x2="0" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2D352E" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#171B17"/>
+    </linearGradient>
+    <linearGradient id="hill2" x1="0" y1="320" x2="0" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#212720"/>
+      <stop offset="100%" stop-color="#141513"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="52%" cy="38%" r="40%">
+      <stop offset="0%" stop-color="#FFE2B8" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#FFE2B8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1400" height="560" fill="url(#sky)"/>
+  <rect width="1400" height="560" fill="url(#glow)"/>
+  <path d="M0 300 C240 245, 480 340, 740 280 C980 225, 1210 290, 1400 250 L1400 560 L0 560 Z" fill="url(#hill1)"/>
+  <path d="M0 390 C310 340, 590 430, 920 375 C1150 335, 1290 385, 1400 365 L1400 560 L0 560 Z" fill="url(#hill2)"/>
+  <circle cx="690" cy="245" r="95" fill="#F4EFE6" fill-opacity="0.08" stroke="#F4EFE6" stroke-opacity="0.22"/>
+  <circle cx="690" cy="245" r="54" fill="#E6C27A" fill-opacity="0.16"/>
+</svg>

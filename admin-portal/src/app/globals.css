@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  /* Shopify Polaris Admin Palette */
+  --bg-topbar: #1a1a1a;
+  --bg-sidebar: #ebebeb;
+  --bg-sidebar-hover: #e2e2e2;
+  --bg-sidebar-active: #ffffff;
+  --bg-canvas: #f1f1f1;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f7f7f7;
+  --bg-surface-hover: #fafafa;
+  --bg-glass-strong: rgba(241, 241, 241, 0.92);
+  --bg-pill-active: #303030;
+
+  --border-subtle: #e3e3e3;
+  --border-strong: #c9cccf;
+  --border-hover: #8a8a8a;
+
+  --text-primary: #303030;
+  --text-secondary: #616161;
+  --text-muted: #707070;
+  --text-inverse: #ffffff;
+
+  --accent-warm: #008060;
+  --accent-verified: #047b5d;
+  --polaris-green-bg: #cdfee1;
+  --polaris-green-text: #0c5132;
+  --polaris-amber-bg: #ffea8a;
+  --polaris-amber-text: #5e4200;
+  --polaris-red-bg: #fed3d1;
+  --polaris-red-text: #8e1f0b;
+  --polaris-blue-bg: #eaf4ff;
+  --polaris-blue-text: #004299;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-topbar: #0d0d0c;
+  --bg-sidebar: #161615;
+  --bg-sidebar-hover: #22211f;
+  --bg-sidebar-active: #2a2926;
+  --bg-canvas: #121211;
+  --bg-surface: #1b1b19;
+  --bg-surface-elevated: #242320;
+  --bg-surface-hover: #2c2b28;
+  --bg-glass-strong: rgba(18, 18, 17, 0.92);
+  --bg-pill-active: #f4f2ed;
+
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-hover: rgba(255, 255, 255, 0.28);
+
+  --text-primary: #f4f2ed;
+  --text-secondary: #b5afa6;
+  --text-muted: #8a847b;
+  --text-inverse: #161615;
+
+  --accent-warm: #36d399;
+  --accent-verified: #36d399;
+  --polaris-green-bg: rgba(16, 185, 129, 0.18);
+  --polaris-green-text: #6ee7b7;
+  --polaris-amber-bg: rgba(245, 158, 11, 0.18);
+  --polaris-amber-text: #fcd34d;
+  --polaris-red-bg: rgba(244, 63, 94, 0.18);
+  --polaris-red-text: #fda4af;
+  --polaris-blue-bg: rgba(59, 130, 246, 0.18);
+  --polaris-blue-text: #93c5fd;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-elevated: var(--bg-surface-elevated);
+  --color-surface-hover: var(--bg-surface-hover);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-accent-warm: var(--accent-warm);
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "San Francisco", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Shopify Polaris Card Surface */
+.admin-card {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  box-shadow:
+    0 1px 0 0 rgba(26, 26, 26, 0.06),
+    0 2px 4px -1px rgba(26, 26, 26, 0.04);
+}
+
+.admin-input {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.admin-input:focus {
+  outline: none;
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 2px rgba(48, 48, 48, 0.14);
+}
+
+.polaris-btn-primary {
+  background: linear-gradient(180deg, #3b3b3b 0%, #303030 100%);
+  color: #ffffff;
+  border: 1px solid #1f1f1f;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.polaris-btn-primary:hover {
+  background: #222222;
+}
+
+:root[data-theme="dark"] .polaris-btn-primary {
+  background: #f4f2ed;
+  color: #161615;
+  border-color: #f4f2ed;
+  box-shadow: none;
+}
+
+.polaris-btn-secondary {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+}
+
+.polaris-btn-secondary:hover {
+  background: var(--bg-surface-elevated);
+}

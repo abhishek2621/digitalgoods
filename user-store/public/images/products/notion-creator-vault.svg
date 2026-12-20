@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 380" fill="none">
+  <defs>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="620" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5C5852"/>
+      <stop offset="100%" stop-color="#22201E"/>
+    </linearGradient>
+  </defs>
+  <rect width="620" height="380" fill="url(#backdrop)"/>
+  <path d="M0 265 C180 210, 420 295, 620 235 L620 380 L0 380 Z" fill="#181817" fill-opacity="0.55"/>
+  <rect x="116" y="44" width="388" height="236" rx="18" fill="#171716" fill-opacity="0.94" stroke="#FFFFFF" stroke-opacity="0.16"/>
+  <text x="148" y="76" fill="#A8A298" font-family="monospace" font-size="12" letter-spacing="1">NOTION OS · WORKSPACE</text>
+  
+        <rect x="150" y="94" width="320" height="128" rx="12" fill="#131413" stroke="#F4F2ED" stroke-opacity="0.14"/>
+        <circle cx="174" cy="114" r="4" fill="#F87171"/>
+        <circle cx="188" cy="114" r="4" fill="#FBBF24"/>
+        <circle cx="202" cy="114" r="4" fill="#4ADE80"/>
+        <rect x="172" y="136" width="210" height="10" rx="4" fill="#FDE68A" fill-opacity="0.72"/>
+        <rect x="172" y="158" width="260" height="8" rx="4" fill="#F4F2ED" fill-opacity="0.22"/>
+        <rect x="172" y="176" width="175" height="8" rx="4" fill="#F4F2ED" fill-opacity="0.14"/>
+        
+  <text x="148" y="254" fill="#F4F2ED" font-family="sans-serif" font-size="14" font-weight="600">Revenue + Asset Tracker</text>
+</svg>

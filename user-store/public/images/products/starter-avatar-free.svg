@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 380" fill="none">
+  <defs>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="620" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5D6B62"/>
+      <stop offset="100%" stop-color="#222724"/>
+    </linearGradient>
+  </defs>
+  <rect width="620" height="380" fill="url(#backdrop)"/>
+  <path d="M0 265 C180 210, 420 295, 620 235 L620 380 L0 380 Z" fill="#181817" fill-opacity="0.55"/>
+  <rect x="116" y="44" width="388" height="236" rx="18" fill="#171716" fill-opacity="0.94" stroke="#FFFFFF" stroke-opacity="0.16"/>
+  <text x="148" y="76" fill="#A8A298" font-family="monospace" font-size="12" letter-spacing="1">FREE STARTER · 8 FILES</text>
+  
+        <circle cx="245" cy="148" r="44" fill="#A7F3D0" fill-opacity="0.24" stroke="#A7F3D0" stroke-opacity="0.6"/>
+        <circle cx="245" cy="138" r="18" fill="#A7F3D0" fill-opacity="0.88"/>
+        <path d="M214 186 C219 162, 271 162, 276 186" fill="#F4F2ED" fill-opacity="0.82"/>
+        <rect x="330" y="106" width="128" height="14" rx="4" fill="#F4F2ED" fill-opacity="0.18"/>
+        <rect x="330" y="132" width="96" height="10" rx="4" fill="#F4F2ED" fill-opacity="0.12"/>
+        <rect x="330" y="154" width="112" height="10" rx="4" fill="#A7F3D0" fill-opacity="0.35"/>
+        <rect x="330" y="176" width="84" height="22" rx="11" fill="#A7F3D0" fill-opacity="0.22" stroke="#A7F3D0" stroke-opacity="0.5"/>
+        
+  <text x="148" y="254" fill="#F4F2ED" font-family="sans-serif" font-size="14" font-weight="600">PNG + Transparent Layers</text>
+</svg>
