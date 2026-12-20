@@ -263,6 +263,21 @@ export function createCatalogRoutes(env: BackendEnv) {
 
     const admin = createSupabaseServiceClient(env);
     const p = parsed.data;
+
+    let mergedBundleMeta = p.bundleMeta;
+    if (p.bundleMeta) {
+      const { data: existingRow } = await admin
+        .from("catalog_items")
+        .select("bundle_meta")
+        .eq("id", p.id)
+        .maybeSingle();
+      const prevMeta =
+        existingRow?.bundle_meta && typeof existingRow.bundle_meta === "object"
+          ? (existingRow.bundle_meta as Record<string, unknown>)
+          : {};
+      mergedBundleMeta = { ...prevMeta, ...p.bundleMeta };
+    }
+
     const { error } = await admin.from("catalog_items").upsert(
       {
         id: p.id,
@@ -287,7 +302,7 @@ export function createCatalogRoutes(env: BackendEnv) {
         ...(p.fileTree ? { file_tree: p.fileTree } : {}),
         ...(p.editorialGuide ? { editorial_guide: p.editorialGuide } : {}),
         ...(p.sections ? { sections: p.sections } : {}),
-        ...(p.bundleMeta ? { bundle_meta: p.bundleMeta } : {}),
+        ...(mergedBundleMeta ? { bundle_meta: mergedBundleMeta } : {}),
         updated_at: new Date().toISOString(),
       },
       { onConflict: "id" }

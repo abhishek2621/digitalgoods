@@ -16,9 +16,12 @@
 import type { NextConfig } from "next";
 
 // [CONFIG]: Isolated auth/API backend origin proxied via Next.js same-origin rewrites
-const BACKEND_URL = (
-  process.env.BACKEND_URL || "http://127.0.0.1:4000"
-).replace(/\/+$/, "");
+const rawBackendUrl = (process.env.BACKEND_URL ?? "").trim().replace(/\/+$/, "");
+const BACKEND_URL = rawBackendUrl
+  ? /^https?:\/\//.test(rawBackendUrl)
+    ? rawBackendUrl
+    : `https://${rawBackendUrl}`
+  : "http://127.0.0.1:4000";
 
 const nextConfig: NextConfig = {
   /* config options here */

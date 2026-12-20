@@ -160,7 +160,7 @@ function getSampleReviews(product: Product): ReviewEntry[] {
     ],
   };
 
-  return byCategory[product.category];
+  return byCategory[product.category] ?? byCategory["digital-avatars"];
 }
 
 export function VerifiedReviewsSection({ product }: { product: Product }) {
@@ -186,12 +186,12 @@ export function VerifiedReviewsSection({ product }: { product: Product }) {
           <div className="flex items-center gap-1 text-accent-warm">
             <Star className="h-4 w-4 fill-current" />
             <span className="font-mono text-sm font-semibold text-text-primary">
-              {product.stats.rating.toFixed(1)}
+              {(product.stats?.rating ?? 4.9).toFixed(1)}
             </span>
           </div>
           <span className="text-xs text-text-muted">
-            {product.stats.reviewsCount} verified reviews ·{" "}
-            {product.stats.buyersCount}+ buyers
+            {product.stats?.reviewsCount ?? 0} verified reviews ·{" "}
+            {product.stats?.buyersCount ?? 0}+ buyers
           </span>
         </div>
       </div>

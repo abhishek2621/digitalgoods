@@ -58,6 +58,37 @@ describe("Catalog DB mapper & filter safety", () => {
     expect(product.pricing.inr).toBe(3299);
     expect(product.pricing.commercialMultiplier).toBe(1.8);
     expect(product.isFeatured).toBe(true);
+    expect(product.editorialGuide.readTimeLabel).toBeTruthy();
+    expect(product.editorialGuide.whyItMattersHeading).toBeTruthy();
+    expect(Array.isArray(product.editorialGuide.whyItMattersBody)).toBe(true);
+    expect(product.editorialGuide.whyItMattersBody.length).toBeGreaterThan(0);
+    expect(Array.isArray(product.editorialGuide.useCases)).toBe(true);
+    expect(Array.isArray(product.editorialGuide.setupSteps)).toBe(true);
+    expect(product.editorialGuide.setupSteps.length).toBeGreaterThan(0);
+
+    const legacyGuideProduct = mapDbRowToProduct({
+      ...productRow,
+      preview_media: null,
+      creator: null,
+      editorial_guide: {
+        readTimeMinutes: 5,
+        overview: "Legacy overview copy",
+        useCases: ["VTubing"],
+      },
+    });
+    expect(legacyGuideProduct.previewMedia.thumbnailUrl).toBe(
+      "/images/hero/featured-drop.svg"
+    );
+    expect(legacyGuideProduct.creator.avatarUrl).toBe(
+      "/images/creators/creator-aria.svg"
+    );
+    expect(legacyGuideProduct.editorialGuide.readTimeLabel).toBe(
+      "5 min read · Setup Guide"
+    );
+    expect(legacyGuideProduct.editorialGuide.whyItMattersBody).toEqual([
+      "Legacy overview copy",
+    ]);
+    expect(legacyGuideProduct.editorialGuide.useCases).toEqual(["VTubing"]);
 
     const bundleRow: DbCatalogRow = {
       ...productRow,

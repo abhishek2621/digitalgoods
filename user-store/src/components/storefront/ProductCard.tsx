@@ -415,7 +415,7 @@ export function BundleGridCard({ bundle }: { bundle: Bundle }) {
       href={`/bundles/${bundle.slug}`}
       title={bundle.title}
       subtitle={bundle.totalAssetsLabel}
-      metaText={`Unified Commercial License · ${bundle.includedItems.length} Packs`}
+      metaText={`Unified Commercial License · ${(bundle.includedItems ?? []).length} Packs`}
       thumbnailUrl={bundle.coverImageUrl}
       badge={`BUNDLE · ${bundle.savingsBadge}`}
       tagVariant="bundle"

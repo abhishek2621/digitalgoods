@@ -28,7 +28,7 @@ export function WhatsInsideCard({ product }: { product: Product }) {
           <span className="ml-2">vault-package-map</span>
         </div>
         <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px]">
-          {product.specs.fileFormats.join(" · ")}
+          {(product.specs?.fileFormats ?? ["ZIP"]).join(" · ")}
         </span>
       </div>
 
@@ -53,11 +53,11 @@ export function WhatsInsideCard({ product }: { product: Product }) {
             <span>Archive Contents</span>
           </div>
           <div className="space-y-1.5">
-            {product.fileTree.map((node) => (
-              <div key={node.folder} className="text-[11px] font-mono">
+            {(product.fileTree ?? []).map((node, idx) => (
+              <div key={`${node.folder}-${idx}`} className="text-[11px] font-mono">
                 <p className="text-[#F4F2ED]">{node.folder}</p>
                 <p className="text-[#9A9488] truncate pl-2">
-                  {node.files.join(", ")}
+                  {(node.files ?? []).join(", ")}
                 </p>
               </div>
             ))}

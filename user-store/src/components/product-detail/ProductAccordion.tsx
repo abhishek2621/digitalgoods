@@ -24,9 +24,10 @@ interface ProductAccordionProps {
 }
 
 export function ProductAccordion({ sections }: ProductAccordionProps) {
+  const safeSections = Array.isArray(sections) ? sections : [];
   // [CONFIG]: Default expanded accordion state — opens the first section by default
   const [openIds, setOpenIds] = useState<string[]>(() =>
-    sections.length > 0 ? [sections[0].id] : []
+    safeSections.length > 0 ? [safeSections[0].id] : []
   );
 
   const toggleSection = (id: string) => {
@@ -37,7 +38,7 @@ export function ProductAccordion({ sections }: ProductAccordionProps) {
 
   return (
     <div className="space-y-6 pt-4">
-      {sections.map((section) => {
+      {safeSections.map((section) => {
         const isOpen = openIds.includes(section.id);
         return (
           // [CONFIG]: Section anchor ID & sticky-navbar scroll offset (scroll-mt-24) for scroll-spy links
@@ -91,7 +92,7 @@ export function ProductAccordion({ sections }: ProductAccordionProps) {
                   )}
 
                 <ul className="space-y-2.5 pt-1">
-                  {section.checklist.map((line) => (
+                  {(section.checklist ?? []).map((line) => (
                     <li
                       key={line}
                       className="flex items-start gap-2.5 text-sm text-text-secondary"

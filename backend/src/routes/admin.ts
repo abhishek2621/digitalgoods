@@ -57,7 +57,15 @@ const UpsertPromoSchema = z.object({
   percentOff: z.coerce.number().int().min(1).max(90),
   label: z.string().trim().min(2).max(120),
   isActive: z.boolean().default(true),
-  expiresAt: z.string().trim().nullable().optional(),
+  expiresAt: z
+    .string()
+    .trim()
+    .nullable()
+    .optional()
+    .refine(
+      (val) => !val || !Number.isNaN(new Date(val).getTime()),
+      "Expiry must be a valid date/time string."
+    ),
   scope: z.enum(["all", "selected"]).default("all"),
   applicableItemIds: z.array(z.string().trim().min(1).max(80)).default([]),
 });

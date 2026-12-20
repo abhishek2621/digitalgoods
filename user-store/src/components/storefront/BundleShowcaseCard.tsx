@@ -151,7 +151,7 @@ export function BundleShowcaseCard({ bundle }: BundleShowcaseCardProps) {
       {/* Right Numbered Item List + Right-Aligned Highlighted Price & Cart */}
       <div className="lg:col-span-8 min-w-0 flex flex-col justify-between px-2 sm:px-4 py-1">
         <div className="divide-y divide-[var(--border-subtle)]">
-          {bundle.includedItems.map((item, idx) => (
+          {(bundle.includedItems ?? []).map((item, idx) => (
             <Link
               key={item.productId}
               href={`/products/${item.productSlug}`}

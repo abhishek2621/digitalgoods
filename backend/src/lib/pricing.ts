@@ -128,8 +128,11 @@ export function isPromoRowUsable(
   now = Date.now()
 ): promo is PromoCodeRow {
   if (!promo || !promo.is_active) return false;
-  if (promo.expires_at && new Date(promo.expires_at).getTime() <= now) {
-    return false;
+  if (promo.expires_at) {
+    const expMs = new Date(promo.expires_at).getTime();
+    if (Number.isNaN(expMs) || expMs <= now) {
+      return false;
+    }
   }
   return promo.percent_off > 0 && promo.percent_off <= 90;
 }

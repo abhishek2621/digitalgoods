@@ -76,7 +76,7 @@ const EMPTY_FORM: EditorForm = {
   priceInr: "2499",
   commercialMultiplier: "1.8",
   fileCountAndSize: "24 Files · 450 MB",
-  thumbnailUrl: "/images/products/default.svg",
+  thumbnailUrl: "/images/hero/featured-drop.svg",
   galleryUrls: [],
   summaryLines: "",
   whatsIncludedLines: "",
@@ -150,7 +150,7 @@ function CatalogEditorContent() {
               fileCountAndSize: found.file_count_and_size || "",
               thumbnailUrl:
                 found.preview_media?.thumbnailUrl ||
-                "/images/products/default.svg",
+                "/images/hero/featured-drop.svg",
               galleryUrls: Array.isArray(found.preview_media?.galleryUrls)
                 ? found.preview_media.galleryUrls.map(String)
                 : [],
@@ -234,7 +234,8 @@ function CatalogEditorContent() {
         isBestseller: form.isBestseller,
         isActive: form.isActive,
         previewMedia: {
-          thumbnailUrl: form.thumbnailUrl.trim() || "/images/products/default.svg",
+          thumbnailUrl:
+            form.thumbnailUrl.trim() || "/images/hero/featured-drop.svg",
           galleryUrls: form.galleryUrls,
         },
         summary30Sec,

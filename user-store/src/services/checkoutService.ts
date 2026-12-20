@@ -223,12 +223,19 @@ export async function previewPromoCodeOnServer(input: {
     };
   }
 
-  if (res && res.status !== 503) {
+  if (res && !res.ok && res.status !== 503) {
     const errData = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(errData.error ?? "Invalid or ineligible promo code.");
   }
 
-  // Offline / unconfigured preview fallback
+  // Never allow client-side promo code fallback in production
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "Unable to verify promo code right now. Please try again shortly."
+    );
+  }
+
+  // Offline / unconfigured preview fallback (local development only)
   const fallback = validatePromoCodeForItems(
     cleanCode,
     input.items.map((i) => i.itemId)
@@ -341,6 +348,8 @@ export interface ExecuteCheckoutResult {
 }
 
 function isPreviewFallbackAllowed(err: unknown): boolean {
+  // Never generate fake orders or fake license keys in production
+  if (process.env.NODE_ENV === "production") return false;
   if (!(err instanceof CheckoutApiError)) return false;
   return (
     err.status === 503 &&

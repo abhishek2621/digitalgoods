@@ -161,7 +161,7 @@ export function BundleDetailClient({ bundle }: { bundle: Bundle }) {
                 Included Digital Packs &amp; Setup Guides
               </h2>
               <div className="editorial-card rounded-2xl divide-y divide-[var(--border-subtle)] px-5">
-                {bundle.includedItems.map((item) => (
+                {(bundle.includedItems ?? []).map((item) => (
                   <Link
                     key={item.productId}
                     href={`/products/${item.productSlug}`}

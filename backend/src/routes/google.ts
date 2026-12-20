@@ -18,6 +18,7 @@ import {
   verifySignedPayload,
 } from "../lib/cookies.js";
 import { maskTarget, sanitizeReturnPath } from "../lib/validators.js";
+import { createSupabaseServiceClient } from "../lib/supabaseAdmin.js";
 import { getHashedClientIp } from "../middleware/security.js";
 
 interface OAuthTransactionPayload {
@@ -131,6 +132,7 @@ export function createGoogleAuthRoutes(env: BackendEnv) {
             auth_code: code,
             code_verifier: tx.codeVerifier,
           }),
+          signal: AbortSignal.timeout(10000),
         }
       );
 
@@ -169,6 +171,26 @@ export function createGoogleAuthRoutes(env: BackendEnv) {
         });
         return c.redirect(
           `${env.FRONTEND_ORIGIN}/login?error=email_unverified`
+        );
+      }
+
+      const admin = createSupabaseServiceClient(env);
+      const { data: profile } = await admin
+        .from("profiles")
+        .select("status")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (profile?.status === "suspended") {
+        await recordAuthAudit(env, {
+          eventType: "google_oauth_callback",
+          userId: data.user.id,
+          ipHash,
+          success: false,
+          reason: "account_suspended",
+        });
+        return c.redirect(
+          `${env.FRONTEND_ORIGIN}/login?error=account_suspended`
         );
       }
 

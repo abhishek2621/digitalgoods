@@ -279,9 +279,21 @@ export function createPhoneAuthRoutes(
 
     const { data: profile } = await admin
       .from("profiles")
-      .select("role, full_name, avatar_url")
+      .select("role, full_name, avatar_url, status")
       .eq("id", data.user.id)
       .maybeSingle();
+
+    if (profile?.status === "suspended") {
+      clearAuthSessionCookies(c, env);
+      await recordAuthAudit(env, {
+        eventType: "phone_otp_verify",
+        userId: data.user.id,
+        ipHash,
+        success: false,
+        reason: "account_suspended",
+      });
+      return c.json({ error: "This account has been suspended." }, 403);
+    }
 
     const isAdminPortal = isAdminAuthRequest(c, env, parsed.data.portal);
     if (isAdminPortal && profile?.role !== "admin") {

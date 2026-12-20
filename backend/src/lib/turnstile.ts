@@ -33,6 +33,7 @@ export async function verifyTurnstileToken(
           response: token.trim(),
           remoteip: remoteIp,
         }),
+        signal: AbortSignal.timeout(5000),
       }
     );
     if (!res.ok) return false;

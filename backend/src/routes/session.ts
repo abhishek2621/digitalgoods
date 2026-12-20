@@ -103,8 +103,12 @@ export function createSessionRoutes(env: BackendEnv) {
     }
 
     if (isSupabaseConfigured(env)) {
-      const admin = createSupabaseServiceClient(env);
-      await admin.auth.admin.signOut(accessToken, "global");
+      try {
+        const admin = createSupabaseServiceClient(env);
+        await admin.auth.admin.signOut(accessToken, "global");
+      } catch {
+        // Proceed clearing client cookies even if upstream revocation fails
+      }
     }
 
     clearAuthSessionCookies(c, env);

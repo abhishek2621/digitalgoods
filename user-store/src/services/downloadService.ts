@@ -56,8 +56,12 @@ export async function requestSignedDownloadUrl(
       };
     }
 
-    // Only allow simulated preview token when backend/storage env keys are not yet configured
-    if (res.status === 503 && data.code === "STORAGE_NOT_CONFIGURED") {
+    // Only allow simulated preview token when backend/storage env keys are unconfigured in local dev
+    if (
+      process.env.NODE_ENV !== "production" &&
+      res.status === 503 &&
+      data.code === "STORAGE_NOT_CONFIGURED"
+    ) {
       const safeToken = encodeURIComponent(`${slug}-${licenseKey}`.slice(0, 24));
       return {
         signedUrl: `#secure-download-${safeToken}`,
@@ -69,8 +73,8 @@ export async function requestSignedDownloadUrl(
 
     throw new Error(data.error ?? "Unable to authorize archive download.");
   } catch (err) {
-    // Graceful local-dev preview fallback when backend server is offline
-    if (err instanceof TypeError) {
+    // Graceful local-dev preview fallback ONLY outside production
+    if (process.env.NODE_ENV !== "production" && err instanceof TypeError) {
       const safeToken = encodeURIComponent(`${slug}-${licenseKey}`.slice(0, 24));
       return {
         signedUrl: `#secure-download-${safeToken}`,
@@ -78,6 +82,11 @@ export async function requestSignedDownloadUrl(
         fileName: `${slug}-digitalgoods.zip`,
         isPreviewFallback: true,
       };
+    }
+    if (err instanceof TypeError) {
+      throw new Error(
+        "Unable to reach download server. Please check your connection and retry."
+      );
     }
     throw err;
   }

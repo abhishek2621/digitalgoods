@@ -94,6 +94,8 @@ export function loadBackendEnv(
 
   return {
     ...parsed,
+    FRONTEND_ORIGIN: parsed.FRONTEND_ORIGIN.trim().replace(/\/+$/, ""),
+    ADMIN_ORIGIN: parsed.ADMIN_ORIGIN.trim().replace(/\/+$/, ""),
     AUTH_COOKIE_SECRET:
       parsed.AUTH_COOKIE_SECRET.length >= 32
         ? parsed.AUTH_COOKIE_SECRET

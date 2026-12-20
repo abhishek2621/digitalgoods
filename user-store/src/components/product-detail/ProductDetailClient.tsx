@@ -194,8 +194,8 @@ export function ProductDetailClient({
                       <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-accent-warm" />
                     </p>
                     <p className="text-[11px] text-text-muted truncate">
-                      {product.stats.rating.toFixed(1)} ★ ({product.stats.reviewsCount}) ·{" "}
-                      {product.stats.buyersCount}+ buyers
+                      {(product.stats?.rating ?? 4.9).toFixed(1)} ★ ({product.stats?.reviewsCount ?? 0}) ·{" "}
+                      {product.stats?.buyersCount ?? 0}+ buyers
                     </p>
                   </div>
                 </div>
@@ -313,7 +313,7 @@ export function ProductDetailClient({
                 30 Second Summary
               </h2>
               <div className="space-y-3 text-sm sm:text-base leading-relaxed text-text-secondary">
-                {product.summary30Sec.map((para, i) => (
+                {(product.summary30Sec ?? []).map((para, i) => (
                   <p key={i}>{para}</p>
                 ))}
               </div>
@@ -329,7 +329,7 @@ export function ProductDetailClient({
               <WhatsInsideCard product={product} />
 
               <ul className="space-y-2.5 text-sm sm:text-base text-text-secondary">
-                {product.whatsIncluded.map((item) => (
+                {(product.whatsIncluded ?? []).map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <span className="mt-2 h-1.5 w-1.5 rounded-full bg-accent-warm shrink-0" />
                     <span>{item}</span>
@@ -351,7 +351,7 @@ export function ProductDetailClient({
                 </span>
                 . Includes{" "}
                 <span className="font-mono text-xs text-text-primary">
-                  {product.specs.fileFormats.join(", ")}
+                  {(product.specs?.fileFormats ?? []).join(", ")}
                 </span>{" "}
                 with clean folder documentation.
               </p>
@@ -368,7 +368,7 @@ export function ProductDetailClient({
             />
 
             {/* Expandable Step Accordions */}
-            <ProductAccordion sections={product.sections} />
+            <ProductAccordion sections={product.sections ?? []} />
 
             {/* Verified Buyer Reviews */}
             <VerifiedReviewsSection product={product} />
@@ -385,7 +385,7 @@ export function ProductDetailClient({
               onSelectTier={setSelectedTier}
               onBuyNow={handleBuyNow}
               onAddToCart={handleAddToCart}
-              outlineSections={product.sections}
+              outlineSections={product.sections ?? []}
             />
           </div>
         </div>

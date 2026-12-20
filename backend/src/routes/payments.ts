@@ -190,8 +190,9 @@ async function fulfillPaidOrderAndIssueLicenses(
       .select("title, license_tier, license_key, file_count_and_size")
       .eq("order_id", order.id);
 
+    let sentReceipt = false;
     if (recipientEmail && issuedRows && issuedRows.length > 0) {
-      await sendAutomaticOrderReceiptEmail(env, {
+      const receiptRes = await sendAutomaticOrderReceiptEmail(env, {
         toEmail: recipientEmail,
         orderCode: order.order_code,
         currency: order.currency,
@@ -208,6 +209,15 @@ async function fulfillPaidOrderAndIssueLicenses(
           fileCountAndSize: String(r.file_count_and_size),
         })),
       });
+      sentReceipt = receiptRes.sent;
+    }
+
+    if (!sentReceipt) {
+      // Release claim so retries or admin overview reflect unsent receipts accurately
+      await admin
+        .from("orders")
+        .update({ receipt_sent_at: null })
+        .eq("id", order.id);
     }
   }
 
@@ -427,7 +437,7 @@ export function createPaymentRoutes(env: BackendEnv) {
         return c.json({ error: "Could not create free unlock order." }, 500);
       }
 
-      await admin.from("order_items").insert(
+      const { error: freeItemsErr } = await admin.from("order_items").insert(
         totals.lines.map((line) => ({
           order_id: freeOrder.id,
           item_id: line.itemId,
@@ -439,6 +449,11 @@ export function createPaymentRoutes(env: BackendEnv) {
           unit_amount_minor: line.unitAmountMinor,
         }))
       );
+
+      if (freeItemsErr) {
+        await admin.from("orders").delete().eq("id", freeOrder.id);
+        return c.json({ error: "Could not save free unlock line items." }, 500);
+      }
 
       await fulfillPaidOrderAndIssueLicenses(
         env,
@@ -514,7 +529,7 @@ export function createPaymentRoutes(env: BackendEnv) {
       return c.json({ error: "Failed to persist pending order." }, 500);
     }
 
-    await admin.from("order_items").insert(
+    const { error: orderItemsErr } = await admin.from("order_items").insert(
       totals.lines.map((line) => ({
         order_id: createdOrder.id,
         item_id: line.itemId,
@@ -526,6 +541,11 @@ export function createPaymentRoutes(env: BackendEnv) {
         unit_amount_minor: line.unitAmountMinor,
       }))
     );
+
+    if (orderItemsErr) {
+      await admin.from("orders").delete().eq("id", createdOrder.id);
+      return c.json({ error: "Failed to persist order line items." }, 500);
+    }
 
     await recordAuthAudit(env, {
       eventType: "razorpay_order_created",

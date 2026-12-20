@@ -114,6 +114,7 @@ export async function createRazorpayOrder(
       receipt: params.receipt,
       notes: params.notes,
     }),
+    signal: AbortSignal.timeout(10000),
   });
 
   if (!res.ok) {
@@ -134,6 +135,7 @@ export async function fetchRazorpayPayment(
     headers: {
       Authorization: getRazorpayBasicAuth(env),
     },
+    signal: AbortSignal.timeout(10000),
   });
 
   if (!res.ok) {

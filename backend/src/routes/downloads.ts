@@ -285,22 +285,42 @@ export function createDownloadRoutes(
       return c.json({ error: "Invalid archive filename." }, 400);
     }
 
-    const signedUpload = await createPrivateUploadSignedUrl({
-      env,
-      admin,
-      objectKey,
-    });
+    let signedUpload;
+    try {
+      signedUpload = await createPrivateUploadSignedUrl({
+        env,
+        admin,
+        objectKey,
+      });
+    } catch {
+      return c.json(
+        {
+          error:
+            "Unable to generate archive upload URL. Verify storage credentials and bucket settings.",
+        },
+        502
+      );
+    }
 
-    await admin.from("asset_storage_objects").upsert(
-      {
-        item_id: item.id,
-        storage_bucket: env.PRIVATE_STORAGE_BUCKET,
-        object_key: objectKey,
-        file_name: safeFile,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "item_id" }
-    );
+    const { error: upsertErr } = await admin
+      .from("asset_storage_objects")
+      .upsert(
+        {
+          item_id: item.id,
+          storage_bucket: env.PRIVATE_STORAGE_BUCKET,
+          object_key: objectKey,
+          file_name: safeFile,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "item_id" }
+      );
+
+    if (upsertErr) {
+      return c.json(
+        { error: "Unable to record archive metadata in database." },
+        500
+      );
+    }
 
     await recordAuthAudit(env, {
       eventType: "admin_upload_url_issued",

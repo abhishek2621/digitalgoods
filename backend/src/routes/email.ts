@@ -240,9 +240,21 @@ export function createEmailAuthRoutes(
     const admin = createSupabaseServiceClient(env);
     const { data: profile } = await admin
       .from("profiles")
-      .select("role, full_name, avatar_url")
+      .select("role, full_name, avatar_url, status")
       .eq("id", verifiedUser.id)
       .maybeSingle();
+
+    if (profile?.status === "suspended") {
+      clearAuthSessionCookies(c, env);
+      await recordAuthAudit(env, {
+        eventType: "email_magic_link_verify",
+        userId: verifiedUser.id,
+        ipHash,
+        success: false,
+        reason: "account_suspended",
+      });
+      return c.json({ error: "This account has been suspended." }, 403);
+    }
 
     const isAdminPortal = isAdminAuthRequest(c, env, parsed.data.portal);
     if (isAdminPortal && profile?.role !== "admin") {
