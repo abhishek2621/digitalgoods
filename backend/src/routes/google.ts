@@ -77,7 +77,12 @@ export function createGoogleAuthRoutes(env: BackendEnv) {
     const ipHash = getHashedClientIp(c, env);
     const txCookieName = getOAuthTxCookieName(env);
     const rawTx = getCookie(c, txCookieName);
-    deleteCookie(c, txCookieName, { path: "/" });
+    deleteCookie(c, txCookieName, {
+      path: "/",
+      secure: env.NODE_ENV === "production",
+      httpOnly: true,
+      sameSite: "Lax",
+    });
 
     if (!isSupabaseConfigured(env)) {
       return c.redirect(

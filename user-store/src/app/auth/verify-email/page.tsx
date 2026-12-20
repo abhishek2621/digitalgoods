@@ -14,7 +14,7 @@
  */
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
@@ -26,14 +26,31 @@ import { useToast } from "@/context/ToastContext";
 import { sanitizeNextPath } from "@/lib/authRedirect";
 import { verifyEmailMagicLink } from "@/services/authService";
 
+const subscribeNoop = () => () => {};
+const getWindowHash = () => window.location.hash;
+const getServerHash = () => "";
+
 function VerifyEmailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setUser } = useAuth();
   const { showToast } = useToast();
 
+  const rawHash = useSyncExternalStore(
+    subscribeNoop,
+    getWindowHash,
+    getServerHash
+  );
+  const hashParams = new URLSearchParams(
+    rawHash.startsWith("#") ? rawHash.slice(1) : rawHash
+  );
+
   const tokenHash = searchParams.get("token_hash") ?? "";
-  const rawType = searchParams.get("type");
+  const accessToken = hashParams.get("access_token") ?? "";
+  const refreshToken = hashParams.get("refresh_token") ?? "";
+  const hasValidToken = Boolean(tokenHash || (accessToken && refreshToken));
+
+  const rawType = searchParams.get("type") ?? hashParams.get("type");
   const verifyType: "magiclink" | "email" | "signup" =
     rawType === "signup" || rawType === "email" ? rawType : "magiclink";
   const nextPath = sanitizeNextPath(searchParams.get("next"), "/");
@@ -42,18 +59,19 @@ function VerifyEmailContent() {
   const [error, setError] = useState<string | null>(null);
 
   const handleConfirm = async () => {
-    if (!tokenHash) {
-      setError("Verification link is missing token_hash.");
+    if (!hasValidToken) {
+      setError("Verification link is missing login credentials.");
       return;
     }
 
     setError(null);
     setIsVerifying(true);
     try {
-      const { user } = await verifyEmailMagicLink({
-        tokenHash,
-        type: verifyType,
-      });
+      const { user } = await verifyEmailMagicLink(
+        tokenHash
+          ? { tokenHash, type: verifyType }
+          : { accessToken, refreshToken, type: verifyType }
+      );
       setUser(user);
       showToast("Signed in securely!");
       router.push(nextPath);
@@ -84,7 +102,7 @@ function VerifyEmailContent() {
           </p>
         </div>
 
-        {!tokenHash ? (
+        {!hasValidToken ? (
           <div className="space-y-3">
             <p className="text-xs text-rose-400">
               Invalid or incomplete verification URL.

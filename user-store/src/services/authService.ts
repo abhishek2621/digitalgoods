@@ -147,7 +147,9 @@ export function sendEmailMagicLink(payload: {
 }
 
 export function verifyEmailMagicLink(payload: {
-  tokenHash: string;
+  tokenHash?: string;
+  accessToken?: string;
+  refreshToken?: string;
   type: "magiclink" | "email" | "signup";
 }) {
   return postAuthJson<{ user: AuthUser }>("/api/auth/email/verify", payload);

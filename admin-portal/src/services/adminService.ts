@@ -270,7 +270,9 @@ export async function sendAdminEmailMagicLink(email: string) {
 }
 
 export async function verifyAdminEmailMagicLink(payload: {
-  tokenHash: string;
+  tokenHash?: string;
+  accessToken?: string;
+  refreshToken?: string;
   type: "magiclink" | "email" | "signup";
 }) {
   return apiJson<{ ok?: boolean; user: AdminUser }>("/api/auth/email/verify", {

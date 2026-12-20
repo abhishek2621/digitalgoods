@@ -35,11 +35,17 @@ const SendMagicLinkSchema = z.object({
   portal: z.enum(["store", "admin"]).optional(),
 });
 
-const VerifyMagicLinkSchema = z.object({
-  tokenHash: z.string().min(10),
-  type: z.enum(["magiclink", "email", "signup"]).default("magiclink"),
-  portal: z.enum(["store", "admin"]).optional(),
-});
+const VerifyMagicLinkSchema = z
+  .object({
+    tokenHash: z.string().min(10).optional(),
+    type: z.enum(["magiclink", "email", "signup"]).default("magiclink"),
+    accessToken: z.string().min(20).optional(),
+    refreshToken: z.string().min(10).optional(),
+    portal: z.enum(["store", "admin"]).optional(),
+  })
+  .refine((v) => Boolean(v.tokenHash || (v.accessToken && v.refreshToken)), {
+    message: "Missing verification token.",
+  });
 
 export function createEmailAuthRoutes(
   env: BackendEnv,
@@ -125,13 +131,33 @@ export function createEmailAuthRoutes(
     });
 
     if (error) {
+      const errCode = (error as { code?: string; status?: number }).code ?? "";
+      const errStatus = (error as { status?: number }).status ?? 500;
+      const isEmailRateLimit =
+        errStatus === 429 ||
+        errCode === "over_email_send_rate_limit" ||
+        error.message.toLowerCase().includes("rate limit");
+
       await recordAuthAudit(env, {
         eventType: "email_magic_link_send",
         targetMasked: maskTarget("email", parsed.data.email),
         ipHash,
         success: false,
-        reason: "email_provider_error",
+        reason: isEmailRateLimit
+          ? "supabase_email_rate_limit"
+          : "email_provider_error",
       });
+
+      if (isEmailRateLimit) {
+        return c.json(
+          {
+            error:
+              "Email rate limit exceeded (Supabase default allows 2 emails/hour). Wait a few minutes or configure Custom SMTP in Supabase.",
+          },
+          429
+        );
+      }
+
       return c.json(
         { error: "Unable to send sign-in email right now." },
         502
@@ -171,12 +197,34 @@ export function createEmailAuthRoutes(
     }
 
     const anon = createSupabaseAnonClient(env);
-    const { data, error } = await anon.auth.verifyOtp({
-      token_hash: parsed.data.tokenHash,
-      type: parsed.data.type,
-    });
+    let sessionAccessToken: string | null = null;
+    let sessionRefreshToken: string | null = null;
+    let verifiedUser: {
+      id: string;
+      email?: string | null;
+      phone?: string | null;
+    } | null = null;
 
-    if (error || !data.session || !data.user) {
+    if (parsed.data.tokenHash) {
+      const { data, error } = await anon.auth.verifyOtp({
+        token_hash: parsed.data.tokenHash,
+        type: parsed.data.type,
+      });
+      if (!error && data.session && data.user) {
+        sessionAccessToken = data.session.access_token;
+        sessionRefreshToken = data.session.refresh_token;
+        verifiedUser = data.user;
+      }
+    } else if (parsed.data.accessToken && parsed.data.refreshToken) {
+      const { data, error } = await anon.auth.getUser(parsed.data.accessToken);
+      if (!error && data.user) {
+        sessionAccessToken = parsed.data.accessToken;
+        sessionRefreshToken = parsed.data.refreshToken;
+        verifiedUser = data.user;
+      }
+    }
+
+    if (!sessionAccessToken || !sessionRefreshToken || !verifiedUser) {
       await recordAuthAudit(env, {
         eventType: "email_magic_link_verify",
         ipHash,
@@ -193,7 +241,7 @@ export function createEmailAuthRoutes(
     const { data: profile } = await admin
       .from("profiles")
       .select("role, full_name, avatar_url")
-      .eq("id", data.user.id)
+      .eq("id", verifiedUser.id)
       .maybeSingle();
 
     const isAdminPortal = isAdminAuthRequest(c, env, parsed.data.portal);
@@ -201,7 +249,7 @@ export function createEmailAuthRoutes(
       clearAuthSessionCookies(c, env);
       await recordAuthAudit(env, {
         eventType: "admin_email_verify_denied",
-        userId: data.user.id,
+        userId: verifiedUser.id,
         ipHash,
         success: false,
         reason: "non_admin_role",
@@ -209,18 +257,13 @@ export function createEmailAuthRoutes(
       return c.json({ error: "Admin role required." }, 403);
     }
 
-    setAuthSessionCookies(
-      c,
-      env,
-      data.session.access_token,
-      data.session.refresh_token
-    );
+    setAuthSessionCookies(c, env, sessionAccessToken, sessionRefreshToken);
 
     await recordAuthAudit(env, {
       eventType: "email_magic_link_login",
-      userId: data.user.id,
-      targetMasked: data.user.email
-        ? maskTarget("email", data.user.email)
+      userId: verifiedUser.id,
+      targetMasked: verifiedUser.email
+        ? maskTarget("email", verifiedUser.email)
         : null,
       ipHash,
       success: true,
@@ -228,11 +271,11 @@ export function createEmailAuthRoutes(
 
     return c.json({
       user: {
-        id: data.user.id,
+        id: verifiedUser.id,
         role: profile?.role === "admin" ? "admin" : "buyer",
         fullName: profile?.full_name || "",
-        email: data.user.email ?? null,
-        phone: data.user.phone ?? null,
+        email: verifiedUser.email ?? null,
+        phone: verifiedUser.phone ?? null,
         avatarUrl: profile?.avatar_url ?? null,
         providers: ["email"],
       },

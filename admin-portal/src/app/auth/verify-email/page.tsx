@@ -1,33 +1,56 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { verifyAdminEmailMagicLink } from "@/services/adminService";
+
+const subscribeNoop = () => () => {};
+const getWindowHash = () => window.location.hash;
+const getServerHash = () => "";
 
 function VerifyAdminEmailContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { setUser } = useAdminAuth();
 
+  const rawHash = useSyncExternalStore(
+    subscribeNoop,
+    getWindowHash,
+    getServerHash
+  );
+  const hashParams = new URLSearchParams(
+    rawHash.startsWith("#") ? rawHash.slice(1) : rawHash
+  );
+
   const tokenHash = searchParams.get("token_hash") ?? "";
-  const rawType = searchParams.get("type") ?? "magiclink";
+  const accessToken = hashParams.get("access_token") ?? "";
+  const refreshToken = hashParams.get("refresh_token") ?? "";
+  const hasValidToken = Boolean(tokenHash || (accessToken && refreshToken));
+
+  const rawType = searchParams.get("type") ?? hashParams.get("type") ?? "magiclink";
   const linkType: "magiclink" | "email" | "signup" =
     rawType === "email" || rawType === "signup" ? rawType : "magiclink";
 
   const [status, setStatus] = useState<"verifying" | "success" | "error">(
-    tokenHash ? "verifying" : "error"
+    hasValidToken ? "verifying" : "error"
   );
   const [errorMessage, setErrorMessage] = useState<string>(
-    tokenHash ? "" : "Invalid or incomplete magic link. Please request a fresh admin login link."
+    hasValidToken
+      ? ""
+      : "Invalid or incomplete magic link. Please request a fresh admin login link."
   );
 
   useEffect(() => {
-    if (!tokenHash) return;
+    if (!hasValidToken) return;
 
     let active = true;
-    verifyAdminEmailMagicLink({ tokenHash, type: linkType })
+    verifyAdminEmailMagicLink(
+      tokenHash
+        ? { tokenHash, type: linkType }
+        : { accessToken, refreshToken, type: linkType }
+    )
       .then((res) => {
         if (!active) return;
         setUser(res.user);
@@ -47,7 +70,7 @@ function VerifyAdminEmailContent() {
     return () => {
       active = false;
     };
-  }, [tokenHash, linkType, router, setUser]);
+  }, [hasValidToken, tokenHash, accessToken, refreshToken, linkType, router, setUser]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-canvas text-text-primary p-6">

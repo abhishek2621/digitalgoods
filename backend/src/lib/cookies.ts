@@ -103,9 +103,9 @@ export function setAuthSessionCookies(
 }
 
 export function clearAuthSessionCookies(c: Context, env: BackendEnv) {
-  const { access, refresh } = getSessionCookieNames(env);
-  deleteCookie(c, access, { path: "/" });
-  deleteCookie(c, refresh, { path: "/" });
+  const { access, refresh, secure } = getSessionCookieNames(env);
+  deleteCookie(c, access, { path: "/", secure, httpOnly: true, sameSite: "Lax" });
+  deleteCookie(c, refresh, { path: "/", secure, httpOnly: true, sameSite: "Lax" });
 }
 
 export function readAuthSessionCookies(c: Context, env: BackendEnv) {

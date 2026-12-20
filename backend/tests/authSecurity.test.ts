@@ -307,4 +307,40 @@ describe("HTTP CSRF Origin checks & security headers", () => {
     });
     expect(missingBotToken.status).toBe(403);
   });
+
+  it("deletes __Host- cookies safely with Secure attribute in NODE_ENV=production", async () => {
+    const prodEnv = loadBackendEnv({
+      NODE_ENV: "production",
+      FRONTEND_ORIGIN: "https://digitalgoods.space",
+      ADMIN_ORIGIN: "https://admin.digitalgoods.space",
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_ANON_KEY: "anon-key-placeholder-0123456789abcdef",
+      SUPABASE_SERVICE_ROLE_KEY: "service-role-placeholder-0123456789abcdef",
+      AUTH_COOKIE_SECRET: "prod-secret-0123456789abcdef0123456789abcdef",
+    });
+    const { app } = createBackendApp(prodEnv);
+
+    const logoutRes = await app.request("/auth/logout", {
+      method: "POST",
+      headers: { Origin: "https://digitalgoods.space" },
+    });
+    expect(logoutRes.status).toBe(200);
+    const logoutCookies = logoutRes.headers.get("set-cookie") ?? "";
+    expect(logoutCookies).toContain("__Host-kv_access=");
+    expect(logoutCookies).toContain("Secure");
+
+    const startRes = await app.request("/auth/google/start?next=/library", {
+      method: "GET",
+    });
+    expect(startRes.status).toBe(302);
+    const txCookie = (startRes.headers.get("set-cookie") ?? "").split(";")[0];
+
+    const cbRes = await app.request("/auth/google/callback?code=dummy", {
+      method: "GET",
+      headers: { Cookie: txCookie },
+    });
+    // Reaches token exchange failure -> 302 redirect (NOT 500 __Host- cookie throw!)
+    expect(cbRes.status).toBe(302);
+    expect(cbRes.headers.get("location")).toContain("error=oauth_failed");
+  });
 });
